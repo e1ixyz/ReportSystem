@@ -11,6 +11,7 @@ import io.github.e1ixyz.reportsystem.service.Notifier;
 import io.github.e1ixyz.reportsystem.service.PlayerNotificationService;
 import io.github.e1ixyz.reportsystem.service.ReportManager;
 import io.github.e1ixyz.reportsystem.service.ReportMenuService;
+import io.github.e1ixyz.reportsystem.service.ReportScreens;
 import io.github.e1ixyz.reportsystem.service.WebServer;
 import io.github.e1ixyz.reportsystem.util.Text;
 import com.google.inject.Inject;
@@ -95,6 +96,7 @@ public final class ReportSystem {
         this.reportCommand = new ReportCommand(this, reportManager, chatLogService, config);
         this.reportMenuService = new ReportMenuService(this, reportManager, reportCommand, config);
         this.reportCommand.setMenuService(reportMenuService);
+        this.reportCommand.setScreens(new ReportScreens(proxy, reportManager));
         cm.register(reportMeta, reportCommand);
         proxy.getEventManager().register(this, reportMenuService);
 

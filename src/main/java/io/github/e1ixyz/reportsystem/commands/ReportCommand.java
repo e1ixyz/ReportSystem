@@ -7,11 +7,13 @@ import io.github.e1ixyz.reportsystem.model.ReportType;
 import io.github.e1ixyz.reportsystem.service.ChatLogService;
 import io.github.e1ixyz.reportsystem.service.ReportManager;
 import io.github.e1ixyz.reportsystem.service.ReportMenuService;
+import io.github.e1ixyz.reportsystem.service.ReportScreens;
 import io.github.e1ixyz.reportsystem.util.Text;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.Player;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +40,7 @@ public class ReportCommand implements SimpleCommand {
     private volatile PluginConfig config;
     private final ConcurrentMap<UUID, Long> lastReportAt = new ConcurrentHashMap<>();
     private ReportMenuService menuService;
+    private ReportScreens screens;
 
     public ReportCommand(ReportSystem plugin, ReportManager mgr, ChatLogService chat, PluginConfig config) {
         this.plugin = plugin;
@@ -54,11 +57,17 @@ public class ReportCommand implements SimpleCommand {
         this.menuService = menuService;
     }
 
+    public void setScreens(ReportScreens screens) {
+        this.screens = screens;
+    }
+
     @Override
     public void execute(Invocation inv) {
         CommandSource src = inv.source();
         String[] args = inv.arguments();
         String usage = config.msg("usage-report", "Usage: /report <type> <category> [<target>] <reason...>");
+
+        if (src instanceof Player player && screens != null && screens.open(player, args, config)) return;
 
         if (args.length == 0) {
             if (src instanceof Player player && config.reportMenuEnabled && menuService != null) {
@@ -152,8 +161,13 @@ public class ReportCommand implements SimpleCommand {
     public List<String> suggest(Invocation inv) {
         String[] a = inv.arguments();
 
-        if (a.length == 0) return mgr.typeIds();
-        if (a.length == 1) return filter(mgr.typeIds(), a[0]);
+        if (a.length <= 1) {
+            List<String> options = new ArrayList<>(mgr.typeIds());
+            if (config.reportMenuEnabled && config.reportMenuDialog) {
+                plugin.proxy().getAllPlayers().forEach(p -> options.add(p.getUsername()));
+            }
+            return filter(options, a.length == 0 ? "" : a[0]);
+        }
         if (a.length == 2) return filter(mgr.categoryIdsFor(a[0]), a[1]);
 
         if (a[0].equalsIgnoreCase("player")) {

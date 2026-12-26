@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  *
  * - Thread-safe in-memory store of reports
  * - Persists each report as YAML via pluggable backends (filesystem or MySQL)
- * - Stacking by (reported + type + category) within config.stackWindowSeconds
+ * - Stacking player reports by (reported + category) within config.stackWindowSeconds
  * - Priority sorting for open reports: higher count first, then time (config.tieBreaker)
  * - Closed reports ordering tracked via internal closedAt map (Report has no closedAt field)
  * - Search by simple query
@@ -199,7 +199,8 @@ public class ReportManager {
     public synchronized Report fileOrStack(String reporter, String reported, ReportType rt, String reason) {
         long now = System.currentTimeMillis();
 
-        Report target = findStackTarget(reported, rt);
+        // Only reports about a player can be duplicates. Two bug reports have the same (empty) target but not the same bug.
+        Report target = rt.typeId.equalsIgnoreCase("player") ? findStackTarget(reported, rt) : null;
         if (target != null) {
             long last = lastUpdateMillis.getOrDefault(target.id, target.timestamp);
             int windowSec = Math.max(0, config.stackWindowSeconds);

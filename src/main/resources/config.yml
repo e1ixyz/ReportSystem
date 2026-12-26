@@ -4,7 +4,7 @@
 # CORE
 # ------------------------------------------------------------------------------------
 allow-self-report: true                  # Allow players to report themselves?
-stack-window-seconds: 600                # Seconds to merge ("stack") identical reports (same target/type/category)
+stack-window-seconds: 600                # Seconds to merge ("stack") reports about the same player and category. Other types are never merged
 export-html-chatlog: true                # If true, chat logs export to HTML (used when web viewer is enabled)
 html-export-dir: "html-logs"             # Folder under the plugin data directory for HTML exports
 reports-per-page: 10
@@ -42,6 +42,8 @@ report-cooldown-seconds: 60
 # ------------------------------------------------------------------------------------
 report-menu:
   enabled: false
+  # true opens /report as a menu screen instead of asking in chat. Needs ChatMenu 2.7+ on every backend and on the proxy.
+  dialog: false
   cancel-keyword: "cancel"
 
 # ------------------------------------------------------------------------------------
@@ -189,6 +191,26 @@ messages:
   report-menu-prompt-reason: "<yellow>Please describe the reason for this report.</yellow>"
   report-menu-reason-required: "<red>Please provide a brief reason.</red>"
   report-menu-cancelled: "<gray>Report menu cancelled.</gray>"
+
+  # /report as a menu screen (report-menu.dialog). These use & color codes, not MiniMessage.
+  # Also optional: report-screen-type-<type>, report-screen-title-<type>, report-screen-hover-<type> and
+  # report-screen-hover-<type>-<category>, for button names, titles and hover text.
+  report-screen-title: "Report"
+  report-screen-what: "&7What do you want to report?"
+  report-screen-open-reports: "Open Reports"
+  report-screen-hover-open-reports: "&7Staff only. Lists them in chat"
+  report-screen-title-player: "Report a Player"
+  report-screen-who: "&7Who is it about?"
+  report-screen-alone: "&7Nobody else is online right now."
+  report-screen-someone-else: "Someone Else"
+  report-screen-hover-someone-else: "&7Type the name of a player who isn't online"
+  report-screen-name-box: "Player name"
+  report-screen-next: "Next"
+  report-screen-bad-name: "&cThat isn't a player name. Check the spelling."
+  report-screen-offline: "&e%player% isn't online right now, so check the spelling."
+  report-screen-title-about: "Report %player%"
+  report-screen-send: "&7Fill in the box, then pick a reason to send it. Only staff see reports."
+  report-screen-details-box: "What happened?"
 
   # Common
   not-found: "No such report: #%id%"

@@ -56,6 +56,7 @@ public class ConfigManager {
         pc.notifyPermission     = get(root, "notify-permission", "reportsystem.notify");
         pc.reportCooldownSeconds= get(root, "report-cooldown-seconds", 60);
         pc.reportMenuEnabled    = get(root, "report-menu.enabled", false);
+        pc.reportMenuDialog     = get(root, "report-menu.dialog", false);
         pc.reportMenuCancelKeyword = get(root, "report-menu.cancel-keyword", "cancel");
         if (root.containsKey("punishCommand")) {
             pc.punishCommand = get(root, "punishCommand", "");
