@@ -6,6 +6,7 @@ import io.github.e1ixyz.reportsystem.model.Report;
 import io.github.e1ixyz.reportsystem.service.AuthService;
 import io.github.e1ixyz.reportsystem.service.HtmlExporter;
 import io.github.e1ixyz.reportsystem.service.ReportManager;
+import io.github.e1ixyz.reportsystem.service.ReportsMenu;
 import io.github.e1ixyz.reportsystem.util.Pagination;
 import io.github.e1ixyz.reportsystem.util.Text;
 import io.github.e1ixyz.reportsystem.util.QuickActions;
@@ -41,6 +42,7 @@ public class ReportsCommand implements SimpleCommand {
     private final ReportManager mgr;
     private volatile PluginConfig config;
     private final AuthService auth;
+    private ReportsMenu menu;
 
     public ReportsCommand(ReportSystem plugin, ReportManager mgr, PluginConfig config, AuthService auth) {
         this.plugin = plugin;
@@ -53,9 +55,15 @@ public class ReportsCommand implements SimpleCommand {
         this.config = config;
     }
 
+    /** Null when ChatMenu isn't on the proxy. Everything then answers in chat, for staff only. */
+    public void setMenu(ReportsMenu menu) {
+        this.menu = menu;
+    }
+
     @Override
     public void execute(Invocation inv) {
         CommandSource src = inv.source();
+        if (menu != null && src instanceof Player player && menu.open(player, inv.arguments(), config)) return;
         if (!src.hasPermission(config.staffPermission)) {
             reply(src, config.msg("no-permission","You don't have permission."));
             return;

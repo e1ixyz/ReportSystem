@@ -3,12 +3,10 @@ package io.github.e1ixyz.reportsystem.service;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import io.github.e1ixyz.reportsystem.config.PluginConfig;
-import io.github.e1ixyz.reportsystem.util.ChatMenuScreen;
-import io.github.e1ixyz.reportsystem.util.ChatMenuScreen.Button;
+import io.github.e1ixyz.reportsystem.util.Others;
+import io.github.e1ixyz.chatmenu.proxy.ProxyScreen;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -26,6 +24,7 @@ public final class ReportScreens {
     private static final String SOMEONE_ELSE = "*";
     private static final Pattern NAME = Pattern.compile("\\.?\\w{1,16}");
     private static final int MAX_PLAYERS = 100;
+    private static final int LONGEST = 200;
 
     private final ProxyServer proxy;
     private final ReportManager reports;
@@ -38,11 +37,11 @@ public final class ReportScreens {
     /** Opens the screen for an unfinished /report. False if the command is complete or wrong, or nothing could be sent. */
     public boolean open(Player viewer, String[] args, PluginConfig config) {
         if (!config.reportMenuEnabled || !config.reportMenuDialog || config.reportTypes.isEmpty()) return false;
-        ChatMenuScreen screen = screen(viewer, args, config);
-        return screen != null && screen.sendTo(viewer);
+        ProxyScreen screen = screen(viewer, args, config);
+        return screen != null && screen.show(viewer);
     }
 
-    private ChatMenuScreen screen(Player viewer, String[] args, PluginConfig config) {
+    private ProxyScreen screen(Player viewer, String[] args, PluginConfig config) {
         if (args.length == 0) return types(viewer, config);
         boolean players = config.reportTypes.containsKey(PLAYER);
         String first = args[0].toLowerCase(Locale.ROOT);
@@ -63,7 +62,7 @@ public final class ReportScreens {
         }
         if (config.reportTypes.containsKey(first)) {
             return args.length == 1 || args.length == 2 && reports.resolveType(first, args[1]) != null
-                    ? details(first, config.msg("report-screen-title-" + first, "Report: " + display(first, config)), List.of(), "", "", config) : null;
+                    ? details(first, config.msg("report-screen-title-" + first, "Report: " + display(first, config)), "report " + first, null, "", "", config) : null;
         }
         // "/report Steve" or "/report Steve broke my house"
         if (!players || !NAME.matcher(args[0]).matches()) return null;
@@ -72,56 +71,79 @@ public final class ReportScreens {
                 ? about(args[0], String.join(" ", Arrays.copyOfRange(args, 1, args.length)), config) : types(viewer, config);
     }
 
-    private ChatMenuScreen types(Player viewer, PluginConfig config) {
-        List<Button> buttons = new ArrayList<>();
+    private ProxyScreen types(Player viewer, PluginConfig config) {
+        ProxyScreen s = new ProxyScreen("report", config.msg("report-screen-title", "Report"), "report").picture("report")
+                .under(config.msg("report-screen-what", "&7What do you want to report?"));
         for (String type : config.reportTypes.keySet()) {
-            buttons.add(new Button("&e" + config.msg("report-screen-type-" + type, display(type, config)),
-                    config.msg("report-screen-hover-" + type, ""), "report " + type, true));
+            ProxyScreen.Button b = s.button(config.msg("report-screen-type-" + type, display(type, config)))
+                    .icon(type.equals(PLAYER) ? "person" : "bug").opens("report " + type);
+            String hover = config.msg("report-screen-hover-" + type, "");
+            if (!hover.isBlank()) b.hover(hover);
         }
+        int mine = reports.getFiledBy(viewer.getUsername()).size();
+        if (mine > 0) s.button("My Reports").icon("scroll").value("&7" + mine).hover("&7What you reported and what became of it").opens("reports filed");
         if (viewer.hasPermission(config.staffPermission)) {
-            buttons.add(new Button("&c" + config.msg("report-screen-open-reports", "Open Reports") + "&7: &f" + reports.getOpenReportsDescending().size(),
-                    config.msg("report-screen-hover-open-reports", "&7Staff only. Lists them in chat"), "reports", false));
+            s.button(config.msg("report-screen-open-reports", "Open Reports")).icon("list").value("&e" + reports.getOpenReportsDescending().size())
+                    .hover("&7Staff only").opens("reports");
         }
-        return new ChatMenuScreen(config.msg("report-screen-title", "Report"),
-                List.of(config.msg("report-screen-what", "&7What do you want to report?")), buttons, "", "");
+        return s;
     }
 
-    private ChatMenuScreen players(Player viewer, PluginConfig config) {
-        List<Button> buttons = new ArrayList<>();
-        proxy.getAllPlayers().stream().filter(p -> !p.getUniqueId().equals(viewer.getUniqueId()))
-                .sorted(Comparator.comparing(Player::getUsername, String.CASE_INSENSITIVE_ORDER)).limit(MAX_PLAYERS)
-                .forEach(p -> buttons.add(new Button("&f" + p.getUsername(),
-                        p.getCurrentServer().map(s -> "&7On " + s.getServerInfo().getName()).orElse(""), "report @" + p.getUsername(), true)));
-        if (buttons.isEmpty()) return typeName(config.msg("report-screen-alone", "&7Nobody else is online right now."), config);
-        buttons.add(new Button("&e" + config.msg("report-screen-someone-else", "Someone Else"),
-                config.msg("report-screen-hover-someone-else", "&7Type the name of a player who isn't online"),
-                "report " + PLAYER + " " + SOMEONE_ELSE, true));
-        return new ChatMenuScreen(config.msg("report-screen-title-player", "Report a Player"),
-                List.of(config.msg("report-screen-who", "&7Who is it about?")), buttons, "", "");
+    private ProxyScreen players(Player viewer, PluginConfig config) {
+        List<Player> others = Others.online(proxy, viewer);
+        if (others.isEmpty()) return typeName(config.msg("report-screen-alone", "&7Nobody else is online right now."), config);
+        ProxyScreen s = new ProxyScreen("report-who", config.msg("report-screen-title-player", "Report a Player"), "report " + PLAYER).picture("report")
+                .under(config.msg("report-screen-who", "&7Who is it about?"));
+        for (Player p : others.subList(0, Math.min(MAX_PLAYERS, others.size()))) {
+            String server = Others.server(proxy, viewer, p);
+            ProxyScreen.Button b = s.button(p.getUsername()).face(p.getUsername(), p).opens("report @" + p.getUsername());
+            if (server != null) b.hover("&7On " + server);
+        }
+        s.button(config.msg("report-screen-someone-else", "Someone Else")).icon("question")
+                .hover(config.msg("report-screen-hover-someone-else", "&7Type the name of a player who isn't online"))
+                .opens("report " + PLAYER + " " + SOMEONE_ELSE);
+        return s;
     }
 
-    private ChatMenuScreen typeName(String notice, PluginConfig config) {
-        return new ChatMenuScreen(config.msg("report-screen-title-player", "Report a Player"), notice.isBlank() ? List.of() : List.of(notice),
-                List.of(new Button("&a" + config.msg("report-screen-next", "Next"), "", "report @%context%", true)),
-                config.msg("report-screen-name-box", "Player name"), "");
+    private ProxyScreen typeName(String notice, PluginConfig config) {
+        ProxyScreen s = new ProxyScreen("report-name", config.msg("report-screen-title-player", "Report a Player"), "report " + PLAYER + " " + SOMEONE_ELSE)
+                .picture("report").input(config.msg("report-screen-name-box", "Player name"), "", 16);
+        if (!notice.isBlank()) s.under(notice);
+        s.button(config.msg("report-screen-next", "Next")).icon("check").opens("report @%typed%");
+        return s;
     }
 
-    private ChatMenuScreen about(String name, String typed, PluginConfig config) {
-        String known = proxy.getPlayer(name).map(Player::getUsername).orElse(null);
-        List<String> notice = known != null ? List.of()
-                : List.of(config.msg("report-screen-offline", "&e%player% isn't online right now, so check the spelling.").replace("%player%", name));
-        String shown = known == null ? name : known;
-        return details(PLAYER, config.msg("report-screen-title-about", "Report %player%").replace("%player%", shown), notice, shown + " ", typed, config);
+    private ProxyScreen about(String name, String typed, PluginConfig config) {
+        Player online = proxy.getPlayer(name).orElse(null);
+        String shown = online == null ? name : online.getUsername();
+        String notice = online != null ? null : config.msg("report-screen-offline", "&e%player% isn't online right now, so check the spelling.").replace("%player%", name);
+        return details(PLAYER, config.msg("report-screen-title-about", "Report %player%").replace("%player%", shown), "report @" + shown, notice, shown + " ", typed, config)
+                .person(shown, online);
     }
 
     /** The last screen: a box for what happened and a button per category, which sends the report. */
-    private ChatMenuScreen details(String type, String title, List<String> notice, String target, String typed, PluginConfig config) {
-        List<String> info = new ArrayList<>(notice);
-        info.add(config.msg("report-screen-send", "&7Fill in the box, then pick a reason to send it. Only staff see reports."));
-        List<Button> buttons = new ArrayList<>();
-        config.reportTypes.get(type).categories.forEach((id, label) -> buttons.add(new Button("&a" + label,
-                config.msg("report-screen-hover-" + type + "-" + id, ""), "report " + type + " " + id + " " + target + "%context%", false)));
-        return new ChatMenuScreen(title, info, buttons, config.msg("report-screen-details-box", "What happened?"), typed);
+    private ProxyScreen details(String type, String title, String self, String notice, String target, String typed, PluginConfig config) {
+        ProxyScreen s = new ProxyScreen("report-details", title, self).picture("report")
+                .input(config.msg("report-screen-details-box", "What happened?"), typed.length() > LONGEST ? typed.substring(0, LONGEST) : typed, LONGEST);
+        if (notice != null) s.under(notice);
+        s.under(config.msg("report-screen-send", "&7Fill in the box, then pick a reason to send it. Only staff see reports."));
+        config.reportTypes.get(type).categories.forEach((id, label) -> {
+            ProxyScreen.Button b = s.button(label).icon(icon(id)).runs("report " + type + " " + id + " " + target + "%typed%");
+            String hover = config.msg("report-screen-hover-" + type + "-" + id, "");
+            if (!hover.isBlank()) b.hover(hover);
+        });
+        return s;
+    }
+
+    static String icon(String category) {
+        return switch (category == null ? "" : category.toLowerCase(Locale.ROOT)) {
+            case "chat" -> "bubble";
+            case "cheat" -> "eye";
+            case "grief" -> "fire";
+            case "crash" -> "bug";
+            case "lag" -> "clock";
+            default -> "dots";
+        };
     }
 
     private static String display(String type, PluginConfig config) {

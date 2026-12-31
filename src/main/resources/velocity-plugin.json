@@ -1,8 +1,11 @@
 {
   "id": "reportsystem",
   "name": "ReportSystem",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Dynamic reports with multi-factor report sorting, pagination, search, assignees, chat log webserver, and more.",
   "authors": ["e1ixyz"],
-  "main": "io.github.e1ixyz.reportsystem.ReportSystem"
+  "main": "io.github.e1ixyz.reportsystem.ReportSystem",
+  "dependencies": [
+    {"id": "chatmenuproxy", "optional": true}
+  ]
 }

@@ -206,6 +206,7 @@ public class ReportManager {
             int windowSec = Math.max(0, config.stackWindowSeconds);
             if (windowSec == 0 || (now - last) <= windowSec * 1000L) {
                 target.count = Math.max(1, target.count) + 1;
+                addWords(target, safeStr(reporter), reason == null ? "" : reason);
                 if (reason != null && !reason.isBlank()) {
                     target.reason = (target.reason == null || target.reason.isBlank())
                             ? reason
@@ -247,6 +248,37 @@ public class ReportManager {
         trySave(r);
         return r;
     }
+
+    /** Keeps each reporter's words apart, because players can look at their own reports. */
+    private static void addWords(Report r, String reporter, String words) {
+        if (r.firstReason == null) r.firstReason = r.reason == null ? "" : r.reason;
+        if (r.reporter == null || r.reporter.equalsIgnoreCase(reporter)) {
+            r.firstReason = r.firstReason.isBlank() ? words : r.firstReason + " | " + words;
+            return;
+        }
+        for (int i = 0; i < r.others.size(); i++) {
+            Report.Filed known = r.others.get(i);
+            if (!known.reporter().equalsIgnoreCase(reporter)) continue;
+            r.others.set(i, new Report.Filed(known.reporter(), known.reason() + " | " + words));
+            return;
+        }
+        r.others.add(new Report.Filed(reporter, words));
+    }
+
+    /** What this player reported, open ones first, then the newest. */
+    public List<Report> getFiledBy(String player) {
+        return reports.values().stream().filter(r -> r.wordsOf(player) != null)
+                .sorted(Comparator.comparing((Report r) -> !r.isOpen()).thenComparing(r -> -r.timestamp)).toList();
+    }
+
+    /** Every report about this player, open ones first, then the newest. */
+    public List<Report> getAbout(String player) {
+        return reports.values().stream().filter(r -> "player".equalsIgnoreCase(r.typeId) && player.equalsIgnoreCase(r.reported))
+                .sorted(Comparator.comparing((Report r) -> !r.isOpen()).thenComparing(r -> -r.timestamp)).toList();
+    }
+
+    /** When it was closed, or 0. */
+    public long closedAt(long id) { return closedAtById.getOrDefault(id, 0L); }
 
     /** Append a chat message to a report (used by ChatLogService). */
     public synchronized void appendChat(Long id, ChatMessage msg) {
@@ -530,6 +562,18 @@ public class ReportManager {
         long closedAt = closedAtById.getOrDefault(r.id, 0L);
         m.put("closedAt", closedAt);
 
+        if (r.firstReason != null) m.put("firstReason", r.firstReason);
+        if (!r.others.isEmpty()) {
+            List<Map<String, Object>> filed = new ArrayList<>();
+            for (Report.Filed f : r.others) {
+                Map<String, Object> one = new LinkedHashMap<>();
+                one.put("reporter", f.reporter());
+                one.put("reason", f.reason());
+                filed.add(one);
+            }
+            m.put("others", filed);
+        }
+
         if (r.chat != null && !r.chat.isEmpty()) {
             List<Map<String, Object>> msgs = new ArrayList<>();
             for (ChatMessage c : r.chat) {
@@ -573,6 +617,15 @@ public class ReportManager {
             r.assignee = cleanStr(m.get("assignee"));
             r.sourceServer = cleanStr(m.get("sourceServer"));
             r.pendingReporterResolutionNotice = getBoolean(m.get("pendingReporterResolutionNotice"), false);
+
+            r.firstReason = m.get("firstReason") instanceof String first ? first : null;
+            if (m.get("others") instanceof List<?> filed) {
+                for (Object o : filed) {
+                    if (o instanceof Map<?, ?> one && one.get("reporter") != null) {
+                        r.others.add(new Report.Filed(String.valueOf(one.get("reporter")), one.get("reason") == null ? "" : String.valueOf(one.get("reason"))));
+                    }
+                }
+            }
 
             Object chatObj = m.get("chat");
             if (chatObj instanceof List<?> list) {

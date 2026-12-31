@@ -12,6 +12,7 @@ import io.github.e1ixyz.reportsystem.service.PlayerNotificationService;
 import io.github.e1ixyz.reportsystem.service.ReportManager;
 import io.github.e1ixyz.reportsystem.service.ReportMenuService;
 import io.github.e1ixyz.reportsystem.service.ReportScreens;
+import io.github.e1ixyz.reportsystem.service.ReportsMenu;
 import io.github.e1ixyz.reportsystem.service.WebServer;
 import io.github.e1ixyz.reportsystem.util.Text;
 import com.google.inject.Inject;
@@ -31,7 +32,7 @@ import java.nio.file.Path;
 @Plugin(
         id = "reportsystem",
         name = "ReportSystem",
-        version = "3.0.0",
+        version = "3.1.0",
         authors = {"e1ixyz"}
 )
 public final class ReportSystem {
@@ -96,12 +97,14 @@ public final class ReportSystem {
         this.reportCommand = new ReportCommand(this, reportManager, chatLogService, config);
         this.reportMenuService = new ReportMenuService(this, reportManager, reportCommand, config);
         this.reportCommand.setMenuService(reportMenuService);
-        this.reportCommand.setScreens(new ReportScreens(proxy, reportManager));
+        boolean menus = hasMenus();
+        if (menus) this.reportCommand.setScreens(new ReportScreens(proxy, reportManager));
         cm.register(reportMeta, reportCommand);
         proxy.getEventManager().register(this, reportMenuService);
 
         CommandMeta reportsMeta = cm.metaBuilder("reports").build();
         this.reportsCommand = new ReportsCommand(this, reportManager, config, authService);
+        if (menus) this.reportsCommand.setMenu(new ReportsMenu(this, reportManager));
         cm.register(reportsMeta, reportsCommand);
 
         CommandMeta historyMeta = cm.metaBuilder("reporthistory").build();
@@ -110,6 +113,20 @@ public final class ReportSystem {
 
         logger.info("ReportSystem enabled.");
     }
+
+    /** ChatMenu is a separate plugin, and one from before 2.11 can't draw these menus. */
+    private static boolean hasMenus() {
+        try {
+            Class.forName("io.github.e1ixyz.chatmenu.proxy.ProxyScreen");
+            return true;
+        } catch (ClassNotFoundException ex) {
+            return false;
+        }
+    }
+
+    /** For ServerManager's staff menu, which finds these by name. */
+    public int openReports() { return reportManager.getOpenReportsDescending().size(); }
+    public int reportsAbout(String player) { return reportManager.getAbout(player).size(); }
 
     @Subscribe
     public void onShutdown(ProxyShutdownEvent e) {
