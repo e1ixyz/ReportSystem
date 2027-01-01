@@ -18,6 +18,16 @@ public final class Others {
                 .sorted(Comparator.comparing(Player::getUsername, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
+    /** Someone by name, or null when they're offline or this player shouldn't know that they aren't. */
+    public static Player find(ProxyServer proxy, Player viewer, String name) {
+        return proxy.getPlayer(name).filter(p -> ask(proxy, "serverbridgeproxy", new Class<?>[]{Player.class, Player.class}, viewer, p)).orElse(null);
+    }
+
+    /** Names to complete a command with. The console gets everybody's. */
+    public static List<String> names(ProxyServer proxy, CommandSource viewer) {
+        return (viewer instanceof Player player ? online(proxy, player) : List.copyOf(proxy.getAllPlayers())).stream().map(Player::getUsername).toList();
+    }
+
     /** Where someone is, or null if this player shouldn't hear of that server. */
     public static String server(ProxyServer proxy, Player viewer, Player of) {
         String name = of.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse(null);

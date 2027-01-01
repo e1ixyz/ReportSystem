@@ -47,7 +47,7 @@ public final class ReportScreens {
         String first = args[0].toLowerCase(Locale.ROOT);
         if (players && first.startsWith("@")) {
             String name = String.join(" ", args).substring(1).trim();
-            return NAME.matcher(name).matches() ? about(name, "", config)
+            return NAME.matcher(name).matches() ? about(viewer, name, "", config)
                     : typeName(config.msg("report-screen-bad-name", "&cThat isn't a player name. Check the spelling."), config);
         }
         if (first.equals(PLAYER) && players) {
@@ -56,7 +56,7 @@ public final class ReportScreens {
             if (args[1].equals(SOMEONE_ELSE)) return typeName("", config);
             if (args.length == 2 || args.length == 3 && category) {
                 String name = args[args.length - 1];
-                return NAME.matcher(name).matches() ? about(name, "", config) : null;
+                return NAME.matcher(name).matches() ? about(viewer, name, "", config) : null;
             }
             return null;
         }
@@ -66,9 +66,9 @@ public final class ReportScreens {
         }
         // "/report Steve" or "/report Steve broke my house"
         if (!players || !NAME.matcher(args[0]).matches()) return null;
-        if (args.length == 1) return about(args[0], "", config);
-        return proxy.getPlayer(args[0]).isPresent()
-                ? about(args[0], String.join(" ", Arrays.copyOfRange(args, 1, args.length)), config) : types(viewer, config);
+        if (args.length == 1) return about(viewer, args[0], "", config);
+        return Others.find(proxy, viewer, args[0]) != null
+                ? about(viewer, args[0], String.join(" ", Arrays.copyOfRange(args, 1, args.length)), config) : types(viewer, config);
     }
 
     private ProxyScreen types(Player viewer, PluginConfig config) {
@@ -113,8 +113,8 @@ public final class ReportScreens {
         return s;
     }
 
-    private ProxyScreen about(String name, String typed, PluginConfig config) {
-        Player online = proxy.getPlayer(name).orElse(null);
+    private ProxyScreen about(Player viewer, String name, String typed, PluginConfig config) {
+        Player online = Others.find(proxy, viewer, name);
         String shown = online == null ? name : online.getUsername();
         String notice = online != null ? null : config.msg("report-screen-offline", "&e%player% isn't online right now, so check the spelling.").replace("%player%", name);
         return details(PLAYER, config.msg("report-screen-title-about", "Report %player%").replace("%player%", shown), "report @" + shown, notice, shown + " ", typed, config)

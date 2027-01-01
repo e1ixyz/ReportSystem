@@ -9,6 +9,7 @@ import io.github.e1ixyz.reportsystem.service.ReportManager;
 import io.github.e1ixyz.reportsystem.service.ReportMenuService;
 import io.github.e1ixyz.reportsystem.service.ReportScreens;
 import io.github.e1ixyz.reportsystem.util.Text;
+import io.github.e1ixyz.reportsystem.util.Others;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.Player;
@@ -164,7 +165,7 @@ public class ReportCommand implements SimpleCommand {
         if (a.length <= 1) {
             List<String> options = new ArrayList<>(mgr.typeIds());
             if (config.reportMenuEnabled && config.reportMenuDialog) {
-                plugin.proxy().getAllPlayers().forEach(p -> options.add(p.getUsername()));
+                options.addAll(Others.names(plugin.proxy(), inv.source()));
             }
             return filter(options, a.length == 0 ? "" : a[0]);
         }
@@ -172,8 +173,7 @@ public class ReportCommand implements SimpleCommand {
 
         if (a[0].equalsIgnoreCase("player")) {
             if (a.length == 3) {
-                var names = plugin.proxy().getAllPlayers().stream().map(Player::getUsername).toList();
-                return filter(names, a[2]);
+                return filter(Others.names(plugin.proxy(), inv.source()), a[2]);
             }
             return reasonPlaceholder(a.length >= 4 ? a[3] : "");
         }

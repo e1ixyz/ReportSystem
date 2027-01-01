@@ -7,6 +7,7 @@ import io.github.e1ixyz.reportsystem.ReportSystem;
 import io.github.e1ixyz.reportsystem.config.PluginConfig;
 import io.github.e1ixyz.reportsystem.model.ChatMessage;
 import io.github.e1ixyz.reportsystem.model.Report;
+import io.github.e1ixyz.reportsystem.util.Others;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
@@ -139,10 +140,10 @@ public final class ReportsMenu {
             if (config.punishCommand != null && !config.punishCommand.isBlank() && r.isOpen()) {
                 s.button("Punish").icon("gavel").color(NamedTextColor.RED).opensHere(config.punishCommand.replaceFirst("^/", "").replace("%player%", r.reported).replace("%report-id%", String.valueOf(r.id)), "chatmenu.punish");
             }
-            if (proxy.getPlayer(r.reported).isPresent()) s.button("Go to Them").icon("pearl").here("tp " + r.reported, "essentials.tp");
+            if (Others.find(proxy, viewer, r.reported) != null) s.button("Go to Them").icon("pearl").here("tp " + r.reported, "essentials.tp");
             if (proxy.getCommandManager().hasCommand("staff", viewer)) s.button("Player Page").icon("person").opens("staff player " + r.reported);
         }
-        Player reporter = proxy.getPlayer(r.reporter).orElse(null);
+        Player reporter = Others.find(proxy, viewer, r.reporter);
         if (reporter != null && reporter != viewer && proxy.getCommandManager().hasCommand("players")) {
             s.button("Ask " + r.reporter).icon("mail").hover("&7Sends " + r.reporter + " a private message").opens("players write " + r.reporter);
         }
