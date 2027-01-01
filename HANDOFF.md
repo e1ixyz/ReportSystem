@@ -48,11 +48,11 @@ Changes are in the working tree, **not committed**.
 
 ## Gotchas
 
-- **`target/` is committed to git.** Build output (`.class` files, jars) is tracked, so a `package` dirties the tree and old artifacts linger (e.g. stale `target/classes/com/example/` from the now-deleted duplicate). Consider gitignoring `target/`.
+- **`target/` isn't in Git** since 2027-01-01. Build the jar yourself.
 - **Adventure is shaded but *not* relocated** into the jar (pom.xml has no `net.kyori` relocation) — pre-existing; Velocity provides Adventure at runtime. Don't bump minimessage to 5.x: Velocity 3.4.0 ships Adventure 4.x.
 - All `Report` mutation funnels through `ReportManager`'s monitor; if you add a new mutator, make it `synchronized` too.
 - HTML chat export iterates `Report.chat` in insertion order with no time-sort — that's why chat saves must stay FIFO-ordered.
 
 ## Where to look first / next
 
-Start at `ReportSystem.onInit` to see how everything wires up, then `ReportManager` (the core). Likely next tasks: commit the sweep; gitignore `target/`; if MySQL is used at scale, add connection pooling.
+Start at `ReportSystem.onInit` to see how everything wires up, then `ReportManager` (the core). Likely next tasks: commit the sweep; if MySQL is used at scale, add connection pooling.
