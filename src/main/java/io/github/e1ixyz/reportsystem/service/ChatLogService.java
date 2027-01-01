@@ -187,7 +187,7 @@ public class ChatLogService {
         String closedSegment = summarySegment(closedLabel, "/reporthistory", closedTip, closedColor);
 
         String template = snapshot.msg("staff-join-summary",
-                "<gray>Reports summary:</gray> %open% <gray>•</gray> %claimed% <gray>•</gray> %closed%.");
+                "Reports: %open%, %claimed%, %closed%.");
         String line = template
                 .replace("%open%", openSegment)
                 .replace("%claimed%", claimedSegment)

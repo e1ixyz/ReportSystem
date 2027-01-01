@@ -83,7 +83,7 @@ public class ReportsCommand implements SimpleCommand {
                     categoryFilter = maybeCat;
                 } else {
                     String template = msg("reports-unknown-category",
-                            "<red>Unknown category for type '%type%': %category%</red>");
+                            "<dark_red>Unknown category for type '<white>%type%</white>': <white>%category%</white></dark_red>");
                     reply(src, template
                             .replace("%type%", typeFilter)
                             .replace("%category%", maybeCat));
@@ -102,7 +102,7 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "view" -> {
-                if (args.length < 2) { send(src, "usage-reports-view", "<yellow>Usage:</yellow> /reports view <id>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-view", "Usage: /reports view <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null || !r.isOpen()) {
@@ -113,28 +113,28 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "claim" -> {
-                if (!(src instanceof Player p)) { send(src, "error-players-only", "<red>Players only.</red>"); return; }
+                if (!(src instanceof Player p)) { send(src, "error-players-only", "<dark_red>Only players can use this command.</dark_red>"); return; }
 
                 if (args.length >= 2) {
                     long id = parseLong(args[1], -1);
                     Report r = mgr.get(id);
-                    if (r == null || !r.isOpen()) { send(src, "reports-no-open", "<red>No such open report.</red>"); return; }
+                    if (r == null || !r.isOpen()) { send(src, "reports-no-open", "<dark_red>No such open report.</dark_red>"); return; }
 
                     if (r.assignee != null && !r.assignee.isBlank() && !p.getUsername().equalsIgnoreCase(r.assignee)) {
                         if (!src.hasPermission(config.forceClaimPermission) && !src.hasPermission(config.adminPermission)) {
-                            String msgForce = msg("reports-force-claim-required", "<red>Already claimed by %assignee% (need force-claim).</red>")
+                            String msgForce = msg("reports-force-claim-required", "<dark_red>Already claimed by <white>%assignee%</white> (need force-claim).</dark_red>")
                                     .replace("%assignee%", Text.escape(r.assignee));
                             reply(src, msgForce);
                             return;
                         }
                     }
                     mgr.assign(r.id, p.getUsername());
-                    String claim = msg("reports-claim-success", "<gray>You claimed report <white>#%id%</white>.</gray>")
+                    String claim = msg("reports-claim-success", "You claimed report #%id%.")
                             .replace("%id%", String.valueOf(r.id));
                     reply(src, withExpand(r, claim));
                 } else {
                     var open = mgr.getOpenReportsDescending();
-                    if (open.isEmpty()) { reply(src, config.msg("claim-none", "<gray>No claimable reports available.</gray>")); return; }
+                    if (open.isEmpty()) { reply(src, config.msg("claim-none", "No claimable reports available.")); return; }
 
                     boolean canForce = src.hasPermission(config.forceClaimPermission) || src.hasPermission(config.adminPermission);
                     Report target = null;
@@ -157,34 +157,34 @@ public class ReportsCommand implements SimpleCommand {
                     if (target == null) {
                         if (forceCandidate != null) {
                             mgr.assign(forceCandidate.id, p.getUsername());
-                            String forced = config.msg("force-claimed", "<gray>You force-claimed report <white>#%id%</white>.</gray>")
+                            String forced = config.msg("force-claimed", "You force-claimed report #%id%.")
                                     .replace("%id%", String.valueOf(forceCandidate.id));
                             reply(src, withExpand(forceCandidate, forced));
                         } else {
-                            reply(src, config.msg("claim-none", "<gray>No claimable reports available.</gray>"));
+                            reply(src, config.msg("claim-none", "No claimable reports available."));
                         }
                         return;
                     }
 
                     mgr.assign(target.id, p.getUsername());
-                    String claimMsg = msg("reports-claim-success", "<gray>You claimed report <white>#%id%</white>.</gray>")
+                    String claimMsg = msg("reports-claim-success", "You claimed report #%id%.")
                             .replace("%id%", String.valueOf(target.id));
                     reply(src, withExpand(target, claimMsg));
                 }
             }
 
             case "claimed" -> {
-                if (!(src instanceof Player p)) { send(src, "error-players-only", "<red>Players only.</red>"); return; }
+                if (!(src instanceof Player p)) { send(src, "error-players-only", "<dark_red>Only players can use this command.</dark_red>"); return; }
                 var mine = mgr.getOpenReportsDescending().stream()
                         .filter(r -> r.assignee != null && r.assignee.equalsIgnoreCase(p.getUsername()))
                         .toList();
                 if (mine.isEmpty()) {
-                    send(src, "reports-claimed-empty", "<gray>You have no claimed reports.</gray>");
+                    send(src, "reports-claimed-empty", "You have no claimed reports.");
                 } else {
-                    reply(src, msg("reports-claimed-header", "<gray>Your claimed reports:</gray>"));
+                    reply(src, msg("reports-claimed-header", "Your claimed reports:"));
                     String tip = expandTip();
                     String entryTemplate = msg("reports-claimed-entry",
-                            "%row%  <gray>[</gray><aqua><hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover></aqua><gray>]</gray>");
+                            "%row%  [<hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover>]");
                     for (Report r : mine) {
                         String entry = entryTemplate
                                 .replace("%row%", fmtListLine(r))
@@ -197,7 +197,7 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "close" -> {
-                if (args.length < 2) { send(src, "usage-reports-close", "<yellow>Usage:</yellow> /reports close <id>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-close", "Usage: /reports close <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) {
@@ -221,7 +221,7 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "chat" -> {
-                if (args.length < 2) { send(src, "usage-reports-chat", "<yellow>Usage:</yellow> /reports chat <id> [page]"); return; }
+                if (args.length < 2) { send(src, "usage-reports-chat", "Usage: /reports chat <id> [page]"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) {
@@ -240,13 +240,13 @@ public class ReportsCommand implements SimpleCommand {
                         new HtmlExporter(plugin, config).export(r);
                         String link = buildPublicLinkFor(r);
                         if (link == null || link.isBlank()) {
-                            send(src, "reports-chatlog-misconfigured", "<red>Web viewer is enabled but external/public base URL is not configured.</red>");
+                            send(src, "reports-chatlog-misconfigured", "<dark_red>Web viewer is enabled but external/public base URL is not configured.</dark_red>");
                             return;
                         }
                         String tip = config.msg("tip-open-browser", "Open in browser");
-                        reply(src, "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(tip)+"'><click:open_url:'" + link + "'>"+config.msg("open-chatlog-label","Open chat log")+"</click></hover></aqua><gray>]</gray>");
+                        reply(src, "[<hover:show_text:'"+Text.escape(tip)+"'><click:open_url:'" + link + "'>"+config.msg("open-chatlog-label","Open chat log")+"</click></hover>]");
                     } catch (Exception ex) {
-                        String template = msg("reports-chatlog-export-failed", "<red>Failed to export HTML chat log:</red> <gray>%error%</gray>");
+                        String template = msg("reports-chatlog-export-failed", "<dark_red>Failed to export HTML chat log: <white>%error%</white></dark_red>");
                         reply(src, template.replace("%error%", Text.escape(ex.getMessage())));
                     }
                 } else {
@@ -260,7 +260,7 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "assign" -> {
-                if (args.length < 3) { send(src, "usage-reports-assign", "<yellow>Usage:</yellow> /reports assign <id> <staff>"); return; }
+                if (args.length < 3) { send(src, "usage-reports-assign", "Usage: /reports assign <id> <staff>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) {
@@ -268,7 +268,7 @@ public class ReportsCommand implements SimpleCommand {
                     return;
                 }
                 if (!r.isOpen()) {
-                    reply(src, msg("reports-not-open", "<red>Report #%id% is not open. Use /reporthistory for closed reports.</red>")
+                    reply(src, msg("reports-not-open", "<dark_red>Report <white>#%id%</white> is not open. Use /reporthistory for closed reports.</dark_red>")
                             .replace("%id%", String.valueOf(id)));
                     return;
                 }
@@ -276,7 +276,7 @@ public class ReportsCommand implements SimpleCommand {
 
                 if (r.assignee != null && !r.assignee.isBlank() && !staff.equalsIgnoreCase(r.assignee)) {
                     if (!src.hasPermission(config.forceClaimPermission) && !src.hasPermission(config.adminPermission)) {
-                        reply(src, msg("reports-force-claim-required", "<red>Already claimed by %assignee% (need force-claim).</red>")
+                        reply(src, msg("reports-force-claim-required", "<dark_red>Already claimed by <white>%assignee%</white> (need force-claim).</dark_red>")
                                 .replace("%assignee%", Text.escape(r.assignee)));
                         return;
                     }
@@ -293,7 +293,7 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "unassign" -> {
-                if (args.length < 2) { send(src, "usage-reports-unassign", "<yellow>Usage:</yellow> /reports unassign <id>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-unassign", "Usage: /reports unassign <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) {
@@ -301,7 +301,7 @@ public class ReportsCommand implements SimpleCommand {
                     return;
                 }
                 if (!r.isOpen()) {
-                    reply(src, msg("reports-not-open", "<red>Report #%id% is not open. Use /reporthistory for closed reports.</red>")
+                    reply(src, msg("reports-not-open", "<dark_red>Report <white>#%id%</white> is not open. Use /reporthistory for closed reports.</dark_red>")
                             .replace("%id%", String.valueOf(id)));
                     return;
                 }
@@ -318,7 +318,7 @@ public class ReportsCommand implements SimpleCommand {
             }
 
             case "search" -> {
-                if (args.length < 2) { send(src, "usage-reports-search", "<yellow>Usage:</yellow> /reports search <query> [open|closed|all]</yellow>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-search", "Usage: /reports search <query> [open|closed|all]"); return; }
                 String scope = args.length >= 3 ? args[2] : "open";
                 String query = args[1];
                 var results = mgr.search(query, scope);
@@ -334,7 +334,7 @@ public class ReportsCommand implements SimpleCommand {
                             ? "/reports view " + r.id
                             : "/reporthistory view " + r.id;
                     String entryTemplate = msg("reports-list-entry",
-                            "%row%  <gray>[</gray><aqua><hover:show_text:'%expand_tip%'><click:run_command:'%view_command%'>%expand_label%</click></hover></aqua><gray>]</gray>");
+                            "%row%  [<hover:show_text:'%expand_tip%'><click:run_command:'%view_command%'>%expand_label%</click></hover>]");
                     if (!entryTemplate.contains("%view_command%")) {
                         entryTemplate = entryTemplate.replace("/reports view %id%", "%view_command%");
                     }
@@ -348,14 +348,14 @@ public class ReportsCommand implements SimpleCommand {
                     shown++;
                 }
                 if (results.size() > shown) {
-                    String extra = msg("reports-search-more", "<gray>…and %count% more.</gray>")
+                    String extra = msg("reports-search-more", "...and %count% more.")
                             .replace("%count%", String.valueOf(results.size() - shown));
                     reply(src, extra);
                 }
             }
 
             case "debug" -> {
-                if (args.length < 2) { send(src, "usage-reports-debug", "<yellow>Usage:</yellow> /reports debug <id>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-debug", "Usage: /reports debug <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null || !r.isOpen()) {
@@ -367,7 +367,7 @@ public class ReportsCommand implements SimpleCommand {
 
             case "reload" -> {
                 if (!src.hasPermission(config.adminPermission)) {
-                    send(src, "error-admin-permission", "<red>Admin permission required.</red>");
+                    send(src, "error-admin-permission", "<dark_red>You don't have permission to do that.</dark_red>");
                     return;
                 }
                 boolean broadcasted = false;
@@ -385,17 +385,17 @@ public class ReportsCommand implements SimpleCommand {
 
             case "auth" -> {
                 if (!(src instanceof Player p)) {
-                    send(src, "error-players-only-auth", "<red>Only players can request a login code.</red>");
+                    send(src, "error-players-only-auth", "<dark_red>Only players can request a login code.</dark_red>");
                     return;
                 }
                 var code = auth.issueCodeFor(p);
                 if (code == null) {
-                    send(src, "auth-code-failed", "<red>Unable to generate an auth code. Do you have permission?</red>");
+                    send(src, "auth-code-failed", "<dark_red>Unable to generate an auth code. Do you have permission?</dark_red>");
                     return;
                 }
                 int ttlSeconds = Math.max(15, config.auth.codeTtlSeconds);
                 reply(src, msg("auth-code-issued",
-                        "<gray>Your one-time code:</gray> <white><bold>%code%</bold></white> <gray>(expires in %seconds%s)</gray>")
+                        "Your one-time code: %code% (expires in %seconds% seconds)")
                         .replace("%code%", Text.escape(code.code))
                         .replace("%seconds%", String.valueOf(ttlSeconds)));
                 String base = pickBaseUrl(config);
@@ -403,60 +403,60 @@ public class ReportsCommand implements SimpleCommand {
                     String tip = config.msg("tip-open-login","Open login page");
                     String link = joinUrl(base, "/login");
                     reply(src,
-                            "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(tip)+"'><click:open_url:'" + Text.escape(link) + "'>Open login</click></hover></aqua><gray>]</gray>");
+                            "[<hover:show_text:'"+Text.escape(tip)+"'><click:open_url:'" + Text.escape(link) + "'>Open login</click></hover>]");
                 } else {
-                    reply(src, config.msg("auth-no-base-url", "<red>No public URL configured. Set public-base-url or http-server.external-base-url.</red>"));
+                    reply(src, config.msg("auth-no-base-url", "<dark_red>No public URL configured. Set public-base-url or http-server.external-base-url.</dark_red>"));
                 }
             }
 
             case "logoutall" -> {
                 if (!src.hasPermission(config.adminPermission)) {
-                    send(src, "error-admin-permission", "<red>Admin permission required.</red>");
+                    send(src, "error-admin-permission", "<dark_red>You don't have permission to do that.</dark_red>");
                     return;
                 }
                 if (!(src instanceof Player p)) {
-                    send(src, "error-players-only-logout", "<red>Only players can logout their sessions.</red>");
+                    send(src, "error-players-only-logout", "<dark_red>Only players can logout their sessions.</dark_red>");
                     return;
                 }
                 int n = auth.revokeAllFor(p.getUniqueId());
-                reply(src, msg("auth-logoutall-success", "<gray>Revoked <white>%count%</white> web session(s).</gray>")
+                reply(src, msg("auth-logoutall-success", "Revoked %count% web sessions.")
                         .replace("%count%", String.valueOf(n)));
             }
 
             case "assigntome" -> {
-                if (!(src instanceof Player p)) { send(src, "error-players-only", "<red>Players only.</red>"); return; }
-                if (args.length < 2) { send(src, "usage-reports-assigntome", "<yellow>Usage:</yellow> /reports assigntome <id>"); return; }
+                if (!(src instanceof Player p)) { send(src, "error-players-only", "<dark_red>Only players can use this command.</dark_red>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-assigntome", "Usage: /reports assigntome <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) { reply(src, config.msg("not-found","No such report: #%id%").replace("%id%", args[1])); return; }
                 if (!r.isOpen()) {
-                    reply(src, msg("reports-not-open", "<red>Report #%id% is not open. Use /reporthistory for closed reports.</red>")
+                    reply(src, msg("reports-not-open", "<dark_red>Report <white>#%id%</white> is not open. Use /reporthistory for closed reports.</dark_red>")
                             .replace("%id%", String.valueOf(id)));
                     return;
                 }
 
                 if (r.assignee != null && !r.assignee.isBlank() && !p.getUsername().equalsIgnoreCase(r.assignee)) {
                     if (!src.hasPermission(config.forceClaimPermission) && !src.hasPermission(config.adminPermission)) {
-                        String msg = msg("reports-force-claim-required", "<red>Already claimed by %assignee% (need force-claim).</red>")
+                        String msg = msg("reports-force-claim-required", "<dark_red>Already claimed by <white>%assignee%</white> (need force-claim).</dark_red>")
                                 .replace("%assignee%", Text.escape(r.assignee));
                         reply(src, msg);
                         return;
                     }
                 }
                 mgr.assign(id, p.getUsername());
-                String selfAssign = msg("reports-assign-self", "<gray>Assigned report <white>#%id%</white> to you.</gray>")
+                String selfAssign = msg("reports-assign-self", "Assigned report #%id% to you.")
                         .replace("%id%", String.valueOf(id));
                 reply(src, withExpand(r, selfAssign));
             }
 
             case "unassignme" -> {
-                if (!(src instanceof Player p)) { send(src, "error-players-only", "<red>Players only.</red>"); return; }
-                if (args.length < 2) { send(src, "usage-reports-unassignme", "<yellow>Usage:</yellow> /reports unassignme <id>"); return; }
+                if (!(src instanceof Player p)) { send(src, "error-players-only", "<dark_red>Only players can use this command.</dark_red>"); return; }
+                if (args.length < 2) { send(src, "usage-reports-unassignme", "Usage: /reports unassignme <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) { reply(src, config.msg("not-found","No such report: #%id%").replace("%id%", args[1])); return; }
                 if (!r.isOpen()) {
-                    reply(src, msg("reports-not-open", "<red>Report #%id% is not open. Use /reporthistory for closed reports.</red>")
+                    reply(src, msg("reports-not-open", "<dark_red>Report <white>#%id%</white> is not open. Use /reporthistory for closed reports.</dark_red>")
                             .replace("%id%", String.valueOf(id)));
                     return;
                 }
@@ -465,12 +465,12 @@ public class ReportsCommand implements SimpleCommand {
                     return;
                 }
                 if (!p.getUsername().equalsIgnoreCase(r.assignee)) {
-                    reply(src, msg("reports-unassign-not-owner", "<red>You are not the assignee for #%id%.</red>")
+                    reply(src, msg("reports-unassign-not-owner", "<dark_red>You are not the assignee for <white>#%id%</white>.</dark_red>")
                             .replace("%id%", String.valueOf(id)));
                     return;
                 }
                 mgr.unassign(id);
-                reply(src, msg("reports-unassign-self", "<gray>Unassigned report <white>#%id%</white>.</gray>")
+                reply(src, msg("reports-unassign-self", "Unassigned report #%id%.")
                         .replace("%id%", String.valueOf(id)));
             }
 
@@ -605,7 +605,7 @@ public class ReportsCommand implements SimpleCommand {
 
         String tip = expandTip();
         String entryTemplate = msg("reports-list-entry",
-                "%row%  <gray>[</gray><aqua><hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover></aqua><gray>]</gray>");
+                "%row%  [<hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover>]");
         String expandLabel = expandLabel();
         for (Report r : Pagination.paginate(open, per, page)) {
             String entry = entryTemplate
@@ -620,16 +620,16 @@ public class ReportsCommand implements SimpleCommand {
             String prevTip = config.msg("tip-prev", "Previous page");
             String nextTip = config.msg("tip-next", "Next page");
             Component nav = Text.mm(
-                    "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reports page "+Math.max(1, page-1)+"'>« Prev</click></hover></aqua><gray>] " +
-                    "[</gray><aqua><hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reports page "+Math.min(pages, page+1)+"'>Next »</click></hover></aqua><gray>]</gray>"
+                    "[<hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reports page "+Math.max(1, page-1)+"'>Previous</click></hover>] " +
+                    "[<hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reports page "+Math.min(pages, page+1)+"'>Next</click></hover>]"
             );
             src.sendMessage(nav);
         }
         if (clamped) {
             String key = overshoot ? "page-end" : "page-start";
             String def = overshoot
-                    ? "<gray>You're already on the last page.</gray>"
-                    : "<gray>You're already on the first page.</gray>";
+                    ? "You're already on the last page."
+                    : "You're already on the first page.";
         Text.msg(src, msg(key, def));
         }
 
@@ -644,24 +644,24 @@ public class ReportsCommand implements SimpleCommand {
     /** One-line list format: (type/category) Target [Assigned] [Server] + hover tips. */
     private String fmtListLine(Report r) {
         String target = (r.reported == null || r.reported.isBlank()) ? "UNKNOWN" : r.reported;
-        String assignee = (r.assignee == null || r.assignee.isBlank()) ? "—" : r.assignee;
+        String assignee = (r.assignee == null || r.assignee.isBlank()) ? "nobody" : r.assignee;
         String server = deriveServer(r);
         if (server == null || server.isBlank()) server = "UNKNOWN";
 
         String tipTarget = config.msg("tip-target", "Target: %name%").replace("%name%", target);
-        String tipAssigned = config.msg("tip-assigned", "Assigned: %name%").replace("%name%", "—".equals(assignee) ? "None" : assignee);
+        String tipAssigned = config.msg("tip-assigned", "Assigned: %name%").replace("%name%", "nobody".equals(assignee) ? "None" : assignee);
         String tipServer = config.msg("tip-server", "Server: %name%").replace("%name%", server);
 
         String targetSeg =
-                "<hover:show_text:'"+ Text.escape(tipTarget) +"'><white>"+ Text.escape(target) +"</white></hover>";
+                "<hover:show_text:'"+ Text.escape(tipTarget) +"'>"+ Text.escape(target) +"</hover>";
         String assignedSeg =
-                "<hover:show_text:'"+ Text.escape(tipAssigned) +"'><gray>[</gray><white>"+ Text.escape(assignee) +"</white><gray>]</gray></hover>";
+                "<hover:show_text:'"+ Text.escape(tipAssigned) +"'>"+ Text.escape(assignee) +"</hover>";
         String serverSeg =
-                "<hover:show_text:'"+ Text.escape(tipServer) +"'><gray>[</gray><white>"+ Text.escape(server) +"</white><gray>]</gray></hover>";
+                "<hover:show_text:'"+ Text.escape(tipServer) +"'>"+ Text.escape(server) +"</hover>";
 
-        return "<white>#"+r.id+"</white> "
-                + "<gray>("+r.typeDisplay+" / "+r.categoryDisplay+")</gray> "
-                + targetSeg + " " + assignedSeg + " " + serverSeg
+        return "#"+r.id+" "
+                + "("+r.typeDisplay+" / "+r.categoryDisplay+") "
+                + targetSeg + ", " + assignedSeg + ", " + serverSeg
                 + colorStackBadge(r.count);
     }
 
@@ -695,7 +695,7 @@ public class ReportsCommand implements SimpleCommand {
         else if (count > config.threshRed) color = config.colorRed;
         else if (count > config.threshGold) color = config.colorGold;
         else if (count > config.threshYellow) color = config.colorYellow;
-        else color = "<gray>";
+        else color = "<white>";
         String close = io.github.e1ixyz.reportsystem.util.QuickActions.closingTag(color);
         return " " + color + "(x" + count + ")" + close;
     }
@@ -743,20 +743,20 @@ public class ReportsCommand implements SimpleCommand {
 
         String serverName = deriveServer(r);
         if (serverName == null || serverName.isBlank()) serverName = "UNKNOWN";
-        String serverLine = config.msg("expanded-server-line", "<gray>Server:</gray> <white>%server%</white>")
+        String serverLine = config.msg("expanded-server-line", "Server: %server%")
                 .replace("%server%", serverName);
         reply(src, serverLine);
 
         var lines = config.msgList("expanded-lines", List.of(
-                "<gray>Reported:</gray> <white>%target%</white> <gray>by</gray> <white>%player%</white>",
-                "<gray>When:</gray> <white>%timestamp%</white>",
-                "<gray>Count:</gray> <white>%count%</white>",
-                "<gray>Reason(s):</gray> <white>%reasons%</white>",
-                "<gray>Status:</gray> <white>%status%</white>",
-                "<gray>Assignee:</gray> <white>%assignee%</white>"
+                "Reported: %target% by %player%",
+                "When: %timestamp%",
+                "Count: %count%",
+                "Reasons: %reasons%",
+                "Status: %status%",
+                "Assignee: %assignee%"
         ));
         String ts = TimeUtil.formatDateTime(r.timestamp);
-        String assignee = (r.assignee == null || r.assignee.isBlank()) ? "—" : r.assignee;
+        String assignee = (r.assignee == null || r.assignee.isBlank()) ? "nobody" : r.assignee;
         String reasons = (r.reason == null || r.reason.isBlank()) ? "—" : r.reason;
 
         for (String tmpl : lines) {
@@ -779,17 +779,17 @@ public class ReportsCommand implements SimpleCommand {
         String tipJump  = config.msg("tip-jump-server", "Connect to this server");
 
         StringBuilder actions = new StringBuilder();
-        actions.append("<gray>[</gray><green><hover:show_text:'").append(Text.escape(tipClose))
-                .append("'><click:run_command:'/reports close ").append(r.id).append("'>Close</click></hover></green><gray>]</gray> ");
-        actions.append("<gray>[</gray><aqua><hover:show_text:'").append(Text.escape(tipChat))
-                .append("'><click:run_command:'/reports chat ").append(r.id).append("'>Chat Logs</click></hover></aqua><gray>]</gray> ");
+        actions.append("[<hover:show_text:'").append(Text.escape(tipClose))
+                .append("'><click:run_command:'/reports close ").append(r.id).append("'>Close</click></hover>] ");
+        actions.append("[<hover:show_text:'").append(Text.escape(tipChat))
+                .append("'><click:run_command:'/reports chat ").append(r.id).append("'>Chat Logs</click></hover>] ");
 
         String punishCmd = buildPunishCommand(r);
         if (punishCmd != null) {
             String punishLabel = config.msg("button-punish", "Punish");
-            actions.append("<gray>[</gray><red><hover:show_text:'").append(Text.escape(tipPunish))
+            actions.append("[<hover:show_text:'").append(Text.escape(tipPunish))
                     .append("'><click:run_command:'").append(Text.escape(punishCmd))
-                    .append("'>").append(Text.escape(punishLabel)).append("</click></hover></red><gray>]</gray> ");
+                    .append("'>").append(Text.escape(punishLabel)).append("</click></hover>] ");
         }
 
         // Only show Jump if the server actually exists on the proxy
@@ -799,9 +799,9 @@ public class ReportsCommand implements SimpleCommand {
             String jumpCmdTemplate = config.msg("jump-command-template", "/server %server%");
             String jumpCmd = jumpCmdTemplate.replace("%server%", serverName);
 
-            actions.append("<gray>[</gray><aqua><hover:show_text:'").append(Text.escape(tipJump))
+            actions.append("[<hover:show_text:'").append(Text.escape(tipJump))
                     .append("'><click:run_command:'").append(Text.escape(jumpCmd))
-                    .append("'>Jump to server</click></hover></aqua><gray>]</gray> ");
+                    .append("'>Jump to server</click></hover>] ");
         }
 
         // Quick-assign buttons
@@ -813,17 +813,17 @@ public class ReportsCommand implements SimpleCommand {
 
             if (mine) {
                 String tipUnassign = config.msg("tip-unassign", "Unassign");
-                actions.append("<gray>[</gray><aqua><hover:show_text:'").append(Text.escape(tipUnassign))
+                actions.append("[<hover:show_text:'").append(Text.escape(tipUnassign))
                         .append("'><click:run_command:'/reports unassignme ").append(r.id)
-                        .append("'>Unassign</click></hover></aqua><gray>]</gray>");
+                        .append("'>Unassign</click></hover>]");
             } else {
                 String tipAssignMe = config.msg("tip-assign-me", "Assign to me");
                 String tipForce = config.msg("tip-force-claim", "Force-claim");
                 String hover = assigned ? (canForce ? tipForce : tipAssignMe) : tipAssignMe;
                 String label = assigned && canForce ? "Force-claim" : "Assign to me";
-                actions.append("<gray>[</gray><aqua><hover:show_text:'").append(Text.escape(hover))
+                actions.append("[<hover:show_text:'").append(Text.escape(hover))
                         .append("'><click:run_command:'/reports assigntome ").append(r.id)
-                        .append("'>").append(Text.escape(label)).append("</click></hover></aqua><gray>]</gray>");
+                        .append("'>").append(Text.escape(label)).append("</click></hover>]");
             }
         }
 
@@ -850,7 +850,7 @@ public class ReportsCommand implements SimpleCommand {
         int start = (page - 1) * per;
                 int end = Math.min(start + per, total);
 
-                reply(src, msg("reports-chat-header", "<gray>Chat for #%id% — page %page%/%pages% (%total% lines):</gray>")
+                reply(src, msg("reports-chat-header", "Chat for #%id%, page %page%/%pages% (%total% lines):")
                         .replace("%id%", String.valueOf(r.id))
                         .replace("%page%", String.valueOf(page))
                         .replace("%pages%", String.valueOf(pages))
@@ -863,7 +863,7 @@ public class ReportsCommand implements SimpleCommand {
                         int lim = Math.max(0, config.previewLineMaxChars - 1);
                         safe = safe.substring(0, lim) + "…";
                     }
-                    reply(src, msg("reports-chat-line", "<gray>%line%</gray>").replace("%line%", safe));
+                    reply(src, msg("reports-chat-line", "%line%").replace("%line%", safe));
                 }
 
         if (pages > 1) {
@@ -872,8 +872,8 @@ public class ReportsCommand implements SimpleCommand {
             int prev = Math.max(1, page - 1);
             int next = Math.min(pages, page + 1);
             Component nav = Text.mm(
-                    "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reports chat "+r.id+" "+prev+"'>« Prev</click></hover></aqua><gray>] " +
-                    "[</gray><aqua><hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reports chat "+r.id+" "+next+"'>Next »</click></hover></aqua><gray>]</gray>"
+                    "[<hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reports chat "+r.id+" "+prev+"'>Previous</click></hover>] " +
+                    "[<hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reports chat "+r.id+" "+next+"'>Next</click></hover>]"
             );
             src.sendMessage(nav);
         }
@@ -936,7 +936,7 @@ public class ReportsCommand implements SimpleCommand {
         String template = config.msg("reports-inline-expand-button", "");
         if (template == null || template.isBlank()) {
             template = config.msg("reports-notify-expand-button",
-                    "<gray>[</gray><aqua><hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover></aqua><gray>]</gray>");
+                    "[<hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover>]");
         }
         String tip = expandTip();
         String label = expandLabel();
@@ -956,25 +956,25 @@ public class ReportsCommand implements SimpleCommand {
     private void showPriorityBreakdown(CommandSource src, Report r) {
         var breakdown = mgr.debugPriority(r);
         if (!breakdown.enabled) {
-            reply(src, msg("reports-priority-disabled", "<gray>Priority scoring is disabled; ordering falls back to <white>%tiebreaker%</white>.</gray>")
+            reply(src, msg("reports-priority-disabled", "Priority scoring is disabled; ordering falls back to %tiebreaker%.")
                     .replace("%tiebreaker%", Text.escape(breakdown.tieBreaker)));
             return;
         }
 
-        reply(src, msg("reports-priority-total", "<gray>Priority for <white>#%id%</white>: <green>%score%</green></gray>")
+        reply(src, msg("reports-priority-total", "Priority for #%id%: %score%")
                 .replace("%id%", String.valueOf(r.id))
                 .replace("%score%", fmt(breakdown.total)));
         if (breakdown.components.isEmpty()) {
-            reply(src, msg("reports-priority-empty", "<gray>No contributing factors (all weights zero or disabled).</gray>"));
+            reply(src, msg("reports-priority-empty", "No contributing factors (all weights zero or disabled)."));
         } else {
             for (var comp : breakdown.components) {
-                String line = "<gray>- " + Text.escape(comp.name) + ":</gray> weight <white>" + fmt(comp.weight)
-                        + "</white> × value <white>" + fmt(comp.value) + "</white> = <white>" + fmt(comp.contribution)
-                        + "</white> <gray>(" + Text.escape(comp.reason) + ")</gray>";
+                String line = "- " + Text.escape(comp.name) + ": weight " + fmt(comp.weight)
+                        + " x value " + fmt(comp.value) + " = " + fmt(comp.contribution)
+                        + " (" + Text.escape(comp.reason) + ")";
                 reply(src, line);
             }
         }
-        reply(src, msg("reports-priority-tiebreaker", "<gray>Tie-breaker after priority: <white>%tiebreaker%</white>.</gray>")
+        reply(src, msg("reports-priority-tiebreaker", "Tie-breaker after priority: %tiebreaker%.")
                 .replace("%tiebreaker%", Text.escape(breakdown.tieBreaker)));
     }
 

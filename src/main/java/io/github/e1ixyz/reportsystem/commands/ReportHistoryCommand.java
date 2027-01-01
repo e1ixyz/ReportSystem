@@ -67,7 +67,7 @@ public class ReportHistoryCommand implements SimpleCommand {
             }
 
             case "view" -> {
-                if (args.length < 2) { Text.msg(src, "<yellow>Usage:</yellow> /reporthistory view <id>"); return; }
+                if (args.length < 2) { Text.msg(src, "Usage: /reporthistory view <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null || r.isOpen()) {
@@ -78,7 +78,7 @@ public class ReportHistoryCommand implements SimpleCommand {
             }
 
             case "chat" -> {
-                if (args.length < 2) { Text.msg(src, "<yellow>Usage:</yellow> /reporthistory chat <id> [page]"); return; }
+                if (args.length < 2) { Text.msg(src, "Usage: /reporthistory chat <id> [page]"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null || r.chat == null || r.chat.isEmpty()) {
@@ -92,13 +92,13 @@ public class ReportHistoryCommand implements SimpleCommand {
                         new HtmlExporter(plugin, config).export(r);
                         String link = buildPublicLinkFor(r);
                         if (link == null || link.isBlank()) {
-                            Text.msg(src, "<red>Web viewer is enabled but external/public base URL is not configured.</red>");
+                            Text.msg(src, "<dark_red>Web viewer is enabled but external/public base URL is not configured.</dark_red>");
                             return;
                         }
                         String tip = config.msg("tip-open-browser", "Open in browser");
-                        Text.msg(src, "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(tip)+"'><click:open_url:'" + link + "'>"+config.msg("open-chatlog-label","Open chat log")+"</click></hover></aqua><gray>]</gray>");
+                        Text.msg(src, "[<hover:show_text:'"+Text.escape(tip)+"'><click:open_url:'" + link + "'>"+config.msg("open-chatlog-label","Open chat log")+"</click></hover>]");
                     } catch (Exception ex) {
-                        Text.msg(src, "<red>Failed to export HTML chat log:</red> <gray>"+Text.escape(ex.getMessage())+"</gray>");
+                        Text.msg(src, "<dark_red>Failed to export HTML chat log: <white>"+Text.escape(ex.getMessage())+"");
                     }
                 } else {
                     int page = 1;
@@ -110,7 +110,7 @@ public class ReportHistoryCommand implements SimpleCommand {
             }
 
             case "reopen" -> {
-                if (args.length < 2) { Text.msg(src, "<yellow>Usage:</yellow> /reporthistory reopen <id>"); return; }
+                if (args.length < 2) { Text.msg(src, "Usage: /reporthistory reopen <id>"); return; }
                 long id = parseLong(args[1], -1);
                 Report r = mgr.get(id);
                 if (r == null) {
@@ -128,7 +128,7 @@ public class ReportHistoryCommand implements SimpleCommand {
                         if (n != null) n.getClass().getMethod("notifyReopened", Report.class).invoke(n, r);
                     } catch (Throwable ignored) {}
                 } else {
-                    Text.msg(src, "<red>Failed to reopen report.</red>");
+                    Text.msg(src, "<dark_red>Failed to reopen report.</dark_red>");
                 }
             }
 
@@ -179,15 +179,15 @@ public class ReportHistoryCommand implements SimpleCommand {
 
         for (Report r : Pagination.paginate(closed, per, page)) {
             String line = fmtListLineClosed(r)
-                    + "  <gray>[</gray><aqua><hover:show_text:'"+Text.escape(tipExpand)+"'><click:run_command:'/reporthistory view "+r.id+"'>"+expandLabel()+"</click></hover></aqua><gray>]</gray>";
+                    + "  [<hover:show_text:'"+Text.escape(tipExpand)+"'><click:run_command:'/reporthistory view "+r.id+"'>"+expandLabel()+"</click></hover>]";
             Text.msg(src, line);
         }
 
         String prevTip = config.msg("tip-prev", "Previous page");
         String nextTip = config.msg("tip-next", "Next page");
         Text.msg(src,
-                "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reporthistory page "+Math.max(1, page-1)+"'>« Prev</click></hover></aqua><gray>] " +
-                "[</gray><aqua><hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reporthistory page "+Math.min(pages, page+1)+"'>Next »</click></hover></aqua><gray>]</gray>"
+                "[<hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reporthistory page "+Math.max(1, page-1)+"'>Previous</click></hover>] " +
+                "[<hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reporthistory page "+Math.min(pages, page+1)+"'>Next</click></hover>]"
         );
     }
 
@@ -196,17 +196,17 @@ public class ReportHistoryCommand implements SimpleCommand {
         String target = (r.reported == null || r.reported.isBlank()) ? "UNKNOWN" : r.reported;
         String tipTarget = config.msg("tip-target", "Target: %name%").replace("%name%", target);
 
-        String assignee = (r.assignee == null || r.assignee.isBlank()) ? "—" : r.assignee;
+        String assignee = (r.assignee == null || r.assignee.isBlank()) ? "nobody" : r.assignee;
         String tipAssigned = config.msg("tip-assigned", "Assigned: %name%").replace("%name%", assignee);
 
         String server = inferServer(r);
         String tipServer = config.msg("tip-server", "Server: %name%").replace("%name%", server);
 
-        return "<white>#"+r.id+"</white> "
-                + "<gray>("+r.typeDisplay+" / "+r.categoryDisplay+")</gray> "
-                + "<hover:show_text:'"+Text.escape(tipTarget)+"'><white>"+Text.escape(target)+"</white></hover> "
-                + "<gray>[</gray><hover:show_text:'"+Text.escape(tipAssigned)+"'><white>"+Text.escape(assignee)+"</white></hover><gray>]</gray> "
-                + "<gray>[</gray><hover:show_text:'"+Text.escape(tipServer)+"'><white>"+Text.escape(server)+"</white></hover><gray>]</gray>"
+        return "#"+r.id+" "
+                + "("+r.typeDisplay+" / "+r.categoryDisplay+") "
+                + "<hover:show_text:'"+Text.escape(tipTarget)+"'>"+Text.escape(target)+"</hover>, "
+                + "<hover:show_text:'"+Text.escape(tipAssigned)+"'>"+Text.escape(assignee)+"</hover>, "
+                + "<hover:show_text:'"+Text.escape(tipServer)+"'>"+Text.escape(server)+"</hover>"
                 + colorStackBadge(r.count);
     }
 
@@ -217,17 +217,17 @@ public class ReportHistoryCommand implements SimpleCommand {
                 .replace("%category%", r.categoryDisplay));
 
         String serverName = inferServer(r);
-        String serverLine = config.msg("expanded-server-line", "<gray>Server:</gray> <white>%server%</white>")
+        String serverLine = config.msg("expanded-server-line", "Server: %server%")
                 .replace("%server%", serverName);
         Text.msg(src, serverLine);
 
         for (String line : config.msgList("expanded-lines", List.of(
-                "<gray>Reported:</gray> <white>%target%</white> <gray>by</gray> <white>%player%</white>",
-                "<gray>When:</gray> <white>%timestamp%</white>",
-                "<gray>Count:</gray> <white>%count%</white>",
-                "<gray>Reason(s):</gray> <white>%reasons%</white>",
-                "<gray>Status:</gray> <white>%status%</white>",
-                "<gray>Assignee:</gray> <white>%assignee%</white>"
+                "Reported: %target% by %player%",
+                "When: %timestamp%",
+                "Count: %count%",
+                "Reasons: %reasons%",
+                "Status: %status%",
+                "Assignee: %assignee%"
         ))) {
             String out = line
                     .replace("%player%", r.reporter == null ? "UNKNOWN" : r.reporter)
@@ -236,7 +236,7 @@ public class ReportHistoryCommand implements SimpleCommand {
                     .replace("%count%", String.valueOf(r.count))
                     .replace("%reasons%", Text.escape(r.reason == null ? "—" : r.reason))
                     .replace("%status%", r.status == null ? "CLOSED" : r.status.name())
-                    .replace("%assignee%", r.assignee == null || r.assignee.isBlank() ? "—" : r.assignee)
+                    .replace("%assignee%", r.assignee == null || r.assignee.isBlank() ? "nobody" : r.assignee)
                     .replace("%server%", serverName);
             Text.msg(src, out);
         }
@@ -247,26 +247,26 @@ public class ReportHistoryCommand implements SimpleCommand {
         String tipJump  = config.msg("tip-jump-server", "Connect to this server");
 
         StringBuilder actions = new StringBuilder();
-        actions.append("<gray>[</gray><aqua><hover:show_text:'").append(Text.escape(tipChat))
-                .append("'><click:run_command:'/reporthistory chat ").append(r.id).append("'>Chat Logs</click></hover></aqua><gray>]</gray> ");
-        actions.append("<gray>[</gray><green><hover:show_text:'").append(Text.escape(tipReopen))
-                .append("'><click:run_command:'/reporthistory reopen ").append(r.id).append("'>Reopen</click></hover></green><gray>]</gray> ");
+        actions.append("[<hover:show_text:'").append(Text.escape(tipChat))
+                .append("'><click:run_command:'/reporthistory chat ").append(r.id).append("'>Chat Logs</click></hover>] ");
+        actions.append("[<hover:show_text:'").append(Text.escape(tipReopen))
+                .append("'><click:run_command:'/reporthistory reopen ").append(r.id).append("'>Reopen</click></hover>] ");
 
         String punishCmd = buildPunishCommand(r);
         if (punishCmd != null) {
             String punishLabel = config.msg("button-punish", "Punish");
-            actions.append("<gray>[</gray><red><hover:show_text:'").append(Text.escape(tipPunish))
+            actions.append("[<hover:show_text:'").append(Text.escape(tipPunish))
                     .append("'><click:run_command:'").append(Text.escape(punishCmd))
-                    .append("'>").append(Text.escape(punishLabel)).append("</click></hover></red><gray>]</gray> ");
+                    .append("'>").append(Text.escape(punishLabel)).append("</click></hover>] ");
         }
 
         if (!"UNKNOWN".equalsIgnoreCase(serverName)
                 && plugin.proxy().getServer(serverName).isPresent()) {
             String jumpCmdTemplate = config.msg("jump-command-template", "/server %server%");
             String jumpCmd = jumpCmdTemplate.replace("%server%", serverName);
-            actions.append("<gray>[</gray><aqua><hover:show_text:'").append(Text.escape(tipJump))
+            actions.append("[<hover:show_text:'").append(Text.escape(tipJump))
                     .append("'><click:run_command:'").append(Text.escape(jumpCmd))
-                    .append("'>Jump to server</click></hover></aqua><gray>]</gray> ");
+                    .append("'>Jump to server</click></hover>] ");
         }
 
         Text.msg(src, actions.toString());
@@ -350,7 +350,7 @@ public class ReportHistoryCommand implements SimpleCommand {
         else if (count > config.threshRed) color = config.colorRed;
         else if (count > config.threshGold) color = config.colorGold;
         else if (count > config.threshYellow) color = config.colorYellow;
-        else color = "<gray>";
+        else color = "<white>";
         String close = io.github.e1ixyz.reportsystem.util.QuickActions.closingTag(color);
         return " " + color + "(x" + count + ")" + close;
     }
@@ -365,7 +365,7 @@ public class ReportHistoryCommand implements SimpleCommand {
         int start = (page - 1) * per;
         int end = Math.min(start + per, total);
 
-        Text.msg(src, "<gray>Chat for #"+r.id+" — page "+page+"/"+pages+" ("+total+" lines):</gray>");
+        Text.msg(src, "Chat for #"+r.id+", page "+page+"/"+pages+" ("+total+" lines):");
         for (int i = start; i < end; i++) {
             var m = r.chat.get(i);
             String raw = "["+ TimeUtil.formatTime(m.time)+"] "+m.player+"@"+m.server+": "+m.message;
@@ -374,7 +374,7 @@ public class ReportHistoryCommand implements SimpleCommand {
                 int lim = Math.max(0, config.previewLineMaxChars - 1);
                 safe = safe.substring(0, lim) + "…";
             }
-            Text.msg(src, "<gray>"+ safe +"</gray>");
+            Text.msg(src, ""+ safe +"");
         }
 
         if (pages > 1) {
@@ -383,8 +383,8 @@ public class ReportHistoryCommand implements SimpleCommand {
             int prev = Math.max(1, page - 1);
             int next = Math.min(pages, page + 1);
             Component nav = Text.mm(
-                    "<gray>[</gray><aqua><hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reporthistory chat "+r.id+" "+prev+"'>« Prev</click></hover></aqua><gray>] " +
-                    "[</gray><aqua><hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reporthistory chat "+r.id+" "+next+"'>Next »</click></hover></aqua><gray>]</gray>"
+                    "[<hover:show_text:'"+Text.escape(prevTip)+"'><click:run_command:'/reporthistory chat "+r.id+" "+prev+"'>Previous</click></hover>] " +
+                    "[<hover:show_text:'"+Text.escape(nextTip)+"'><click:run_command:'/reporthistory chat "+r.id+" "+next+"'>Next</click></hover>]"
             );
             src.sendMessage(nav);
         }

@@ -153,7 +153,7 @@ public class ReportCommand implements SimpleCommand {
         if (waitMillis <= 0) return true;
 
         long secondsLeft = (waitMillis + 999L) / 1000L;
-        Text.msg(player, config.msg("report-cooldown", "<red>You must wait %seconds%s before filing another report.</red>")
+        Text.msg(player, config.msg("report-cooldown", "<dark_red>You must wait <white>%seconds%</white> seconds before filing another report.</dark_red>")
                 .replace("%seconds%", String.valueOf(secondsLeft)));
         return false;
     }
@@ -244,15 +244,15 @@ public class ReportCommand implements SimpleCommand {
         String expandTip = config.msg("tip-expand", "Click to expand");
 
         String expandTemplate = config.msg("reports-notify-expand-button",
-                "<gray>[</gray><aqua><hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover></aqua><gray>]</gray>");
+                "[<hover:show_text:'%expand_tip%'><click:run_command:'/reports view %id%'>%expand_label%</click></hover>]");
         String expandSegment = expandTemplate
                 .replace("%expand_tip%", Text.escape(expandTip))
                 .replace("%expand_label%", Text.escape(expandLabel))
                 .replace("%id%", String.valueOf(r.id));
 
         String summaryTemplate = config.msg("reports-notify-summary",
-                "<yellow>New report:</yellow> <white>#%id%</white> <gray>(%type% / %category%)</gray> " +
-                        "<white>%target%</white> — <gray>%reason%</gray> %expand%");
+                "New report #%id% (%type% / %category%): " +
+                        "%target%, %reason% %expand%.");
         String summary = summaryTemplate
                 .replace("%id%", String.valueOf(r.id))
                 .replace("%type%", Text.escape(r.typeDisplay))

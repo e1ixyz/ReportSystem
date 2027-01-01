@@ -34,9 +34,9 @@ public final class QuickActions {
             String click = normalizeClick(action.click);
             String escapedCommand = escapeClickArg(command);
 
-            String segment = "<gray>[</gray>" + color
+            String segment = "[" + color
                     + "<hover:show_text:'" + Text.escape(hover) + "'><click:" + click + ":'" + escapedCommand + "'>"
-                    + Text.escape(label) + "</click></hover>" + closing + "<gray>]</gray>";
+                    + Text.escape(label) + "</click></hover>" + closing + "]";
             segments.add(segment);
         }
 
@@ -72,7 +72,7 @@ public final class QuickActions {
 
     private static String normalizeColor(String color) {
         String trimmed = color == null ? "" : color.trim();
-        return trimmed.isEmpty() ? "<aqua>" : trimmed;
+        return trimmed.isEmpty() ? "<white>" : trimmed;
     }
 
     public static String closingTag(String color) {
